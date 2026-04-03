@@ -1,0 +1,126 @@
+{
+  "name": "Notion Status Change → GitHub Label + Comment",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute",
+              "minute": 5
+            }
+          ]
+        },
+        "authentication": "notionApi",
+        "databaseId": "10f2a825-7ca2-41da-b1c1-4100e53f795c",
+        "conditions": {
+          "conditions": [
+            {
+              "key": "GitHub Issue #|rich_text",
+              "condition": "isNotEmpty"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "name": "Notion DB Trigger (Poll for changes)",
+      "type": "n8n-nodes-base.notionTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "credentials": {
+        "notionApi": {
+          "id": "2",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst props = item.json.properties;\n\nconst status = props?.Status?.select?.name || '';\nconst issueNumber = props?.['GitHub Issue #']?.rich_text?.[0]?.plain_text || '';\nconst awardName = props?.['Award Name']?.title?.[0]?.plain_text || '';\n\n// Map Notion status → GitHub label\nconst statusToLabel = {\n  '🔍 Research': 'research',\n  '✅ Approved': 'approved',\n  '📧 Contacted Organizer': 'organizer-contacted',\n  '✍️ Entry In Progress': 'entry-in-progress',\n  '📤 Submitted': 'submitted',\n  '🏅 Shortlisted': 'shortlisted',\n  '🏆 Won': 'won',\n  '❌ Not Won': 'not-won'\n};\n\nconst githubLabel = statusToLabel[status] || 'research';\n\n// Determine phase\nconst phase = props?.Phase?.select?.name || '';\nconst phaseLabel = phase === 'Post Award' ? 'post-award' : 'pre-award';\n\n// Business unit\nconst business = props?.Business?.select?.name || '';\nconst businessMap = {\n  '🌍 Prospices': 'prospices',\n  '💊 Pharmacy 1': 'pharmacy-1',\n  '💊 Pharmacy 2': 'pharmacy-2',\n  'Both Pharmacies': 'both-pharmacies'\n};\nconst businessLabel = businessMap[business] || '';\n\n// Collect all labels\nconst labels = [githubLabel, phaseLabel];\nif (businessLabel) labels.push(businessLabel);\nif (props?.['Client Approved']?.checkbox) labels.push('approved');\nif (props?.['Invoice Paid']?.checkbox === false && status === '📤 Submitted') labels.push('needs-invoice');\n\nreturn [{\n  json: {\n    issueNumber,\n    awardName,\n    status,\n    githubLabel,\n    labels,\n    commentBody: `📋 **Notion Update**\\n\\n**Award:** ${awardName}\\n**New Status:** ${status}\\n**Phase:** ${phase}\\n\\n_Synced from Notion at ${new Date().toISOString()}_`\n  }\n}];"
+      },
+      "name": "Map Notion Status to GitHub",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"issueNumber\"]}}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "name": "Has GitHub Issue?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "requestMethod": "PUT",
+        "url": "=https://api.github.com/repos/ProSpices-dev/Award_Traching_ver1.1/issues/{{$json[\"issueNumber\"]}}/labels",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "jsonParameters": true,
+        "options": {},
+        "bodyParametersJson": "={{ JSON.stringify({ labels: $json.labels }) }}"
+      },
+      "name": "Set GitHub Labels",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 3,
+      "position": [940, 220],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "3",
+          "name": "GitHub Token Header"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "owner": "ProSpices-dev",
+        "repository": "Award_Traching_ver1.1",
+        "issueNumber": "={{$json[\"issueNumber\"]}}",
+        "body": "={{$json[\"commentBody\"]}}"
+      },
+      "name": "Comment on GitHub Issue",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [940, 400],
+      "credentials": {
+        "githubApi": {
+          "id": "1",
+          "name": "GitHub account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Notion DB Trigger (Poll for changes)": {
+      "main": [
+        [{ "node": "Map Notion Status to GitHub", "type": "main", "index": 0 }]
+      ]
+    },
+    "Map Notion Status to GitHub": {
+      "main": [
+        [{ "node": "Has GitHub Issue?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Has GitHub Issue?": {
+      "main": [
+        [
+          { "node": "Set GitHub Labels", "type": "main", "index": 0 },
+          { "node": "Comment on GitHub Issue", "type": "main", "index": 0 }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

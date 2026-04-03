@@ -1,0 +1,114 @@
+name: New Award Entry
+description: Track a new award or event for a client
+title: "[AWARD] "
+labels: ["research"]
+body:
+  - type: dropdown
+    id: business
+    attributes:
+      label: Business Unit
+      options:
+        - "\U0001F30D Prospices"
+        - "\U0001F48A Pharmacy 1"
+        - "\U0001F48A Pharmacy 2"
+        - "Both Pharmacies"
+    validations:
+      required: true
+
+  - type: input
+    id: award-name
+    attributes:
+      label: Award / Event Name
+      placeholder: "e.g. MENA Effie Awards 2026"
+    validations:
+      required: true
+
+  - type: input
+    id: organizer
+    attributes:
+      label: Organizer
+      placeholder: "e.g. Effie Worldwide"
+    validations:
+      required: true
+
+  - type: input
+    id: organizer-email
+    attributes:
+      label: Organizer Email
+      placeholder: "awards@example.com"
+
+  - type: input
+    id: award-website
+    attributes:
+      label: Award Website URL
+      placeholder: "https://..."
+
+  - type: input
+    id: category
+    attributes:
+      label: Category
+      placeholder: "e.g. Healthcare, CSR, HR Excellence"
+    validations:
+      required: true
+
+  - type: input
+    id: entry-deadline
+    attributes:
+      label: Entry Deadline
+      description: "Use YYYY-MM-DD format"
+      placeholder: "2026-06-30"
+    validations:
+      required: true
+
+  - type: input
+    id: event-date
+    attributes:
+      label: Ceremony / Event Date
+      description: "Use YYYY-MM-DD format"
+      placeholder: "2026-09-15"
+
+  - type: input
+    id: entry-fee
+    attributes:
+      label: Entry Fee (USD)
+      placeholder: "500"
+
+  - type: textarea
+    id: research-notes
+    attributes:
+      label: Research Notes
+      description: "Include: competitors, participants, types of categories, entry requirements, any other relevant info"
+      placeholder: |
+        ## Competitor Analysis
+        - ...
+
+        ## Entry Requirements
+        - ...
+
+        ## Previous Participation
+        - ...
+
+  - type: dropdown
+    id: in-sow
+    attributes:
+      label: In SOW?
+      description: "Is this award part of the client's Scope of Work?"
+      options:
+        - "Yes"
+        - "No"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Pre-Award Checklist
+      options:
+        - label: "Research completed"
+        - label: "Client alignment discussed"
+        - label: "SOW deliverables reviewed"
+        - label: "Organizer contacted"
+        - label: "Entry requirements obtained"
+        - label: "Entry samples requested"
+        - label: "Deadline confirmed"
+        - label: "Fee details confirmed"

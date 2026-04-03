@@ -1,0 +1,291 @@
+{
+  "name": "GitHub Label → Notion Status Sync",
+  "nodes": [
+    {
+      "parameters": {
+        "owner": "ProSpices-dev",
+        "repository": "Award_Traching_ver1.1",
+        "events": ["issues"],
+        "additionalFields": {}
+      },
+      "name": "GitHub Trigger",
+      "type": "n8n-nodes-base.githubTrigger",
+      "typeVersion": 1,
+      "position": [240, 300],
+      "webhookId": "github-awards-label-trigger",
+      "credentials": {
+        "githubApi": {
+          "id": "1",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"action\"]}}",
+              "operation": "equal",
+              "value2": "labeled"
+            }
+          ]
+        }
+      },
+      "name": "Is Issue Labeled?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "rules": [
+            {
+              "value2": "research",
+              "output": 0
+            },
+            {
+              "value2": "approved",
+              "output": 1
+            },
+            {
+              "value2": "organizer-contacted",
+              "output": 2
+            },
+            {
+              "value2": "entry-in-progress",
+              "output": 3
+            },
+            {
+              "value2": "submitted",
+              "output": 4
+            },
+            {
+              "value2": "shortlisted",
+              "output": 5
+            },
+            {
+              "value2": "won",
+              "output": 6
+            },
+            {
+              "value2": "not-won",
+              "output": 7
+            }
+          ],
+          "fallbackOutput": 8
+        },
+        "value1": "={{$json[\"label\"][\"name\"].toLowerCase()}}",
+        "dataType": "string"
+      },
+      "name": "Map Label to Status",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [{ "name": "notionStatus", "value": "🔍 Research" }]
+        },
+        "options": {}
+      },
+      "name": "Status: Research",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [900, 0]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [{ "name": "notionStatus", "value": "✅ Approved" }]
+        },
+        "options": {}
+      },
+      "name": "Status: Approved",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [900, 80]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [{ "name": "notionStatus", "value": "📧 Contacted Organizer" }]
+        },
+        "options": {}
+      },
+      "name": "Status: Contacted Organizer",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [900, 160]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [{ "name": "notionStatus", "value": "✍️ Entry In Progress" }]
+        },
+        "options": {}
+      },
+      "name": "Status: Entry In Progress",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [900, 240]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [{ "name": "notionStatus", "value": "📤 Submitted" }]
+        },
+        "options": {}
+      },
+      "name": "Status: Submitted",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [900, 320]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [{ "name": "notionStatus", "value": "🏅 Shortlisted" }]
+        },
+        "options": {}
+      },
+      "name": "Status: Shortlisted",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [900, 400]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [{ "name": "notionStatus", "value": "🏆 Won" }]
+        },
+        "options": {}
+      },
+      "name": "Status: Won",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [900, 480]
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [{ "name": "notionStatus", "value": "❌ Not Won" }]
+        },
+        "options": {}
+      },
+      "name": "Status: Not Won",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [900, 560]
+    },
+    {
+      "parameters": {
+        "authentication": "notionApi",
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": "10f2a825-7ca2-41da-b1c1-4100e53f795c",
+        "returnAll": false,
+        "limit": 1,
+        "filterType": "manual",
+        "filters": {
+          "conditions": [
+            {
+              "key": "GitHub Issue #|rich_text",
+              "condition": "equals",
+              "value": "={{$node[\"GitHub Trigger\"].json[\"issue\"][\"number\"].toString()}}"
+            }
+          ]
+        }
+      },
+      "name": "Find Notion Page by Issue #",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [1120, 300],
+      "credentials": {
+        "notionApi": {
+          "id": "2",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "notionApi",
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": "={{$node[\"Find Notion Page by Issue #\"].json[\"results\"][0][\"id\"]}}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Status|select",
+              "selectValue": "={{$node[\"Map Label to Status\"].json[\"notionStatus\"]}}"
+            },
+            {
+              "key": "GitHub Labels|rich_text",
+              "textContent": "={{$node[\"GitHub Trigger\"].json[\"issue\"][\"labels\"].map(l => l.name).join(', ')}}"
+            },
+            {
+              "key": "Last Synced|date",
+              "includeTime": false,
+              "dateValue": "={{new Date().toISOString().split('T')[0]}}"
+            }
+          ]
+        }
+      },
+      "name": "Update Notion Status",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [1340, 300],
+      "credentials": {
+        "notionApi": {
+          "id": "2",
+          "name": "Notion account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "GitHub Trigger": {
+      "main": [
+        [{ "node": "Is Issue Labeled?", "type": "main", "index": 0 }]
+      ]
+    },
+    "Is Issue Labeled?": {
+      "main": [
+        [{ "node": "Map Label to Status", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Map Label to Status": {
+      "main": [
+        [{ "node": "Status: Research", "type": "main", "index": 0 }],
+        [{ "node": "Status: Approved", "type": "main", "index": 0 }],
+        [{ "node": "Status: Contacted Organizer", "type": "main", "index": 0 }],
+        [{ "node": "Status: Entry In Progress", "type": "main", "index": 0 }],
+        [{ "node": "Status: Submitted", "type": "main", "index": 0 }],
+        [{ "node": "Status: Shortlisted", "type": "main", "index": 0 }],
+        [{ "node": "Status: Won", "type": "main", "index": 0 }],
+        [{ "node": "Status: Not Won", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Status: Research": { "main": [[{ "node": "Find Notion Page by Issue #", "type": "main", "index": 0 }]] },
+    "Status: Approved": { "main": [[{ "node": "Find Notion Page by Issue #", "type": "main", "index": 0 }]] },
+    "Status: Contacted Organizer": { "main": [[{ "node": "Find Notion Page by Issue #", "type": "main", "index": 0 }]] },
+    "Status: Entry In Progress": { "main": [[{ "node": "Find Notion Page by Issue #", "type": "main", "index": 0 }]] },
+    "Status: Submitted": { "main": [[{ "node": "Find Notion Page by Issue #", "type": "main", "index": 0 }]] },
+    "Status: Shortlisted": { "main": [[{ "node": "Find Notion Page by Issue #", "type": "main", "index": 0 }]] },
+    "Status: Won": { "main": [[{ "node": "Find Notion Page by Issue #", "type": "main", "index": 0 }]] },
+    "Status: Not Won": { "main": [[{ "node": "Find Notion Page by Issue #", "type": "main", "index": 0 }]] },
+    "Find Notion Page by Issue #": {
+      "main": [
+        [{ "node": "Update Notion Status", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

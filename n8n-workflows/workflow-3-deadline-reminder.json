@@ -1,0 +1,168 @@
+{
+  "name": "Award Deadline Reminder (Daily)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "name": "Every Day at 8 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "notionApi",
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": "10f2a825-7ca2-41da-b1c1-4100e53f795c",
+        "returnAll": true,
+        "filterType": "manual",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Status|select",
+              "condition": "isNot",
+              "value": "🏆 Won"
+            },
+            {
+              "key": "Status|select",
+              "condition": "isNot",
+              "value": "❌ Not Won"
+            },
+            {
+              "key": "Status|select",
+              "condition": "isNot",
+              "value": "📤 Submitted"
+            },
+            {
+              "key": "Entry Deadline|date",
+              "condition": "isNotEmpty"
+            }
+          ],
+          "combinator": "AND"
+        }
+      },
+      "name": "Get Active Awards from Notion",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [460, 300],
+      "credentials": {
+        "notionApi": {
+          "id": "2",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst now = new Date();\nconst results = [];\n\nfor (const item of items) {\n  const deadline = item.json.properties?.['Entry Deadline']?.date?.start;\n  if (!deadline) continue;\n  \n  const deadlineDate = new Date(deadline);\n  const diffDays = Math.ceil((deadlineDate - now) / (1000 * 60 * 60 * 24));\n  \n  const awardName = item.json.properties?.['Award Name']?.title?.[0]?.plain_text || 'Unknown Award';\n  const status = item.json.properties?.['Status']?.select?.name || 'Unknown';\n  const issueNumber = item.json.properties?.['GitHub Issue #']?.rich_text?.[0]?.plain_text || '';\n  const issueUrl = item.json.properties?.['GitHub Issue URL']?.url || '';\n  \n  let urgency = null;\n  let label = null;\n  \n  if (diffDays <= 0) {\n    urgency = 'OVERDUE';\n    label = 'urgent-deadline';\n  } else if (diffDays <= 7) {\n    urgency = 'URGENT (within 7 days)';\n    label = 'urgent-deadline';\n  } else if (diffDays <= 30) {\n    urgency = 'APPROACHING (within 30 days)';\n    label = 'deadline-approaching';\n  } else if (diffDays <= 60) {\n    urgency = 'HEADS UP (within 60 days)';\n    label = null;\n  }\n  \n  if (urgency) {\n    results.push({\n      json: {\n        awardName,\n        deadline,\n        daysLeft: diffDays,\n        urgency,\n        status,\n        issueNumber,\n        issueUrl,\n        label,\n        notionPageId: item.json.id\n      }\n    });\n  }\n}\n\n// Sort by deadline (most urgent first)\nresults.sort((a, b) => a.json.daysLeft - b.json.daysLeft);\n\nreturn results;"
+      },
+      "name": "Calculate Days to Deadline",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{$json[\"daysLeft\"]}}",
+              "operation": "smallerEqual",
+              "value2": 7
+            }
+          ]
+        }
+      },
+      "name": "Is Urgent? (<=7 days)",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [900, 300]
+    },
+    {
+      "parameters": {
+        "owner": "ProSpices-dev",
+        "repository": "Award_Traching_ver1.1",
+        "issueNumber": "={{$json[\"issueNumber\"]}}",
+        "body": "={{\"⏰ **DEADLINE ALERT — \" + $json[\"urgency\"] + \"**\\n\\n\" + \"**Award:** \" + $json[\"awardName\"] + \"\\n\" + \"**Deadline:** \" + $json[\"deadline\"] + \"\\n\" + \"**Days Left:** \" + $json[\"daysLeft\"] + \"\\n\" + \"**Current Status:** \" + $json[\"status\"] + \"\\n\\n\" + \"---\\n_Automated reminder from n8n Awards Tracker_\"}}"
+      },
+      "name": "Comment on GitHub Issue (Urgent)",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [1120, 200],
+      "credentials": {
+        "githubApi": {
+          "id": "1",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "owner": "ProSpices-dev",
+        "repository": "Award_Traching_ver1.1",
+        "issueNumber": "={{$json[\"issueNumber\"]}}",
+        "labels": ["={{$json[\"label\"]}}"]
+      },
+      "name": "Add Urgent Label to GitHub Issue",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [1120, 350],
+      "credentials": {
+        "githubApi": {
+          "id": "1",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nlet report = '# 📋 Daily Awards Deadline Report\\n\\n';\nreport += `**Date:** ${new Date().toISOString().split('T')[0]}\\n\\n`;\n\nconst overdue = items.filter(i => i.json.daysLeft <= 0);\nconst urgent = items.filter(i => i.json.daysLeft > 0 && i.json.daysLeft <= 7);\nconst approaching = items.filter(i => i.json.daysLeft > 7 && i.json.daysLeft <= 30);\nconst headsUp = items.filter(i => i.json.daysLeft > 30);\n\nfunction formatAward(item) {\n  return `- **${item.json.awardName}** — Deadline: ${item.json.deadline} (${item.json.daysLeft} days) — Status: ${item.json.status}`;\n}\n\nif (overdue.length) {\n  report += '## 🚨 OVERDUE\\n';\n  overdue.forEach(i => report += formatAward(i) + '\\n');\n  report += '\\n';\n}\nif (urgent.length) {\n  report += '## ⏰ URGENT (≤7 days)\\n';\n  urgent.forEach(i => report += formatAward(i) + '\\n');\n  report += '\\n';\n}\nif (approaching.length) {\n  report += '## ⚠️ APPROACHING (≤30 days)\\n';\n  approaching.forEach(i => report += formatAward(i) + '\\n');\n  report += '\\n';\n}\nif (headsUp.length) {\n  report += '## 📌 HEADS UP (≤60 days)\\n';\n  headsUp.forEach(i => report += formatAward(i) + '\\n');\n  report += '\\n';\n}\n\nif (items.length === 0) {\n  report += '_No upcoming deadlines within 60 days._\\n';\n}\n\nreturn [{ json: { report, totalAlerts: items.length } }];"
+      },
+      "name": "Build Daily Summary Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 500]
+    }
+  ],
+  "connections": {
+    "Every Day at 8 AM": {
+      "main": [
+        [{ "node": "Get Active Awards from Notion", "type": "main", "index": 0 }]
+      ]
+    },
+    "Get Active Awards from Notion": {
+      "main": [
+        [{ "node": "Calculate Days to Deadline", "type": "main", "index": 0 }]
+      ]
+    },
+    "Calculate Days to Deadline": {
+      "main": [
+        [
+          { "node": "Is Urgent? (<=7 days)", "type": "main", "index": 0 },
+          { "node": "Build Daily Summary Report", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Is Urgent? (<=7 days)": {
+      "main": [
+        [
+          { "node": "Comment on GitHub Issue (Urgent)", "type": "main", "index": 0 },
+          { "node": "Add Urgent Label to GitHub Issue", "type": "main", "index": 0 }
+        ],
+        []
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
