@@ -1,0 +1,25 @@
+{
+  "mcpServers": {
+    "awards-database": {
+      "command": "node",
+      "args": ["./servers/awards-db-server.js"],
+      "disabled": false,
+      "env": {
+        "NOTION_API_KEY": "${NOTION_API_KEY}",
+        "NOTION_DATABASE_ID": "${NOTION_DATABASE_ID:-10f2a825-7ca2-41da-b1c1-4100e53f795c}",
+        "GITHUB_TOKEN": "${GITHUB_TOKEN}",
+        "GITHUB_REPO": "${GITHUB_REPO:-ProSpices-dev/Award_Traching_ver1.1}",
+        "PORT": "3001",
+        "NODE_ENV": "development"
+      }
+    }
+  },
+  "description": "MCP server for accessing Awards Database via Notion + GitHub APIs",
+  "version": "1.0.0",
+  "docker": {
+    "enabled": true,
+    "image": "award-tracking-mcp:latest",
+    "port": 3001,
+    "services": ["n8n", "mcp-server"]
+  }
+}

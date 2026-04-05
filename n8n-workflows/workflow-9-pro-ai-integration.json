@@ -1,0 +1,92 @@
+{
+  "name": "n8n Pro AI Workflow - Claude, Gemini, Perplexity",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "event": "onUpdate"
+      },
+      "id": "1",
+      "name": "Notion Trigger",
+      "type": "n8n-nodes-base.notionTrigger",
+      "typeVersion": 1,
+      "position": [250, 240]
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "claude-3-opus-20240229",
+        "prompt": "=Write a winning PR award submission for: {{ $node[\"Notion Trigger\"].json[\"properties\"][\"Name\"][\"title\"][0][\"plain_text\"] }}",
+        "options": {}
+      },
+      "id": "2",
+      "name": "Claude 3 (Anthropic)",
+      "type": "n8n-nodes-base.anthropic",
+      "typeVersion": 1,
+      "position": [450, 100]
+    },
+    {
+      "parameters": {
+        "model": "gemini-pro",
+        "prompt": "=Analyze the submission deadline for: {{ $node[\"Notion Trigger\"].json[\"properties\"][\"Name\"][\"title\"][0][\"plain_text\"] }}",
+        "options": {}
+      },
+      "id": "3",
+      "name": "Gemini Pro (Google)",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [450, 240]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.perplexity.ai/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PERPLEXITY_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "model",
+              "value": "pplx-70b-online"
+            },
+            {
+              "name": "messages",
+              "value": "=[{\"role\": \"system\", \"content\": \"Search for latest PR award deadlines.\"}, {\"role\": \"user\", \"content\": \"Find latest info on {{ $node[\\\"Notion Trigger\\\"].json[\\\"properties\\\"][\\\"Name\\\"][\\\"title\\\"][0][\\\"plain_text\\\"] }}\"}]"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4",
+      "name": "Perplexity Pro (HTTP)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [450, 380]
+    }
+  ],
+  "connections": {
+    "Notion Trigger": {
+      "main": [
+        [
+          { "node": "Claude 3 (Anthropic)", "type": "main", "index": 0 },
+          { "node": "Gemini Pro (Google)", "type": "main", "index": 0 },
+          { "node": "Perplexity Pro (HTTP)", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  }
+}

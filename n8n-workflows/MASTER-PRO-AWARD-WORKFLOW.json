@@ -1,0 +1,88 @@
+{
+  "name": "🏆 MASTER PRO AWARD SUITE (CHAT) 🚀",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "chat-trigger",
+      "name": "Chat Trigger (Type Award Here)",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1,
+      "position": [200, 300],
+      "webhookId": "award-chat-trigger"
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "create",
+        "databaseId": "10f2a825-7ca2-41da-b1c1-4100e53f795c",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Name|title",
+              "value": "={{ $node[\"Chat Trigger (Type Award Here)\"].json[\"chatInput\"] }}"
+            },
+            {
+              "key": "Status|select",
+              "value": "Researching"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "notion-create",
+      "name": "Create Award in Notion",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.1,
+      "position": [450, 300],
+      "credentials": {
+        "notionApi": {
+          "id": "1",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "ai-agent",
+      "name": "AI Drafting Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.6,
+      "position": [700, 300]
+    },
+    {
+      "parameters": {
+        "model": "claude-3-opus-20240229",
+        "options": {}
+      },
+      "id": "claude-model",
+      "name": "Claude 3 (Pro Draft)",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.2,
+      "position": [700, 500],
+      "credentials": {
+        "anthropicApi": {
+          "id": "2",
+          "name": "Anthropic account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Chat Trigger (Type Award Here)": {
+      "main": [[{ "node": "Create Award in Notion", "type": "main", "index": 0 }]]
+    },
+    "Create Award in Notion": {
+      "main": [[{ "node": "AI Drafting Agent", "type": "main", "index": 0 }]]
+    },
+    "Claude 3 (Pro Draft)": {
+      "ai_languageModel": [[{ "node": "AI Drafting Agent", "type": "ai_languageModel", "index": 0 }]]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

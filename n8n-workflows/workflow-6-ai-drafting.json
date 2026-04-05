@@ -1,0 +1,151 @@
+{
+  "name": "AI Award Submission Drafting",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": "10f2a825-7ca2-41da-b1c1-4100e53f795c",
+        "filterType": "manual",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Status|select",
+              "condition": "equals",
+              "value": "✍️ Entry In Progress"
+            },
+            {
+              "key": "AI Drafted|checkbox",
+              "condition": "equals",
+              "value": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "notion-check",
+      "name": "Check for New Drafts Needed",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "credentials": {
+        "notionApi": {
+          "id": "2",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "owner": "ProSpices-dev",
+        "repository": "Award_Traching_ver1.1",
+        "issueNumber": "={{$json[\"properties\"][\"GitHub Issue #\"][\"rich_text\"][0][\"plain_text\"]}}",
+        "additionalFields": {}
+      },
+      "id": "github-get",
+      "name": "Get GitHub Issue Body",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [500, 300],
+      "credentials": {
+        "githubApi": {
+          "id": "1",
+          "name": "GitHub account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "chat",
+        "model": "gemini-1.5-pro",
+        "prompt": "You are a professional PR consultant. Write a high-quality award submission entry for the following PR campaign based on these notes:\n\nCampaign Title: {{$node[\"Check for New Drafts Needed\"].json[\"properties\"][\"Name\"][\"title\"][0][\"plain_text\"]}}\nNotes:\n{{$json[\"body\"]}}\n\nFocus on measurable impact, creative strategy, and clear storytelling. Use professional tone appropriate for a PR award like MEPRA or PRovoke.",
+        "maxTokens": 2000
+      },
+      "id": "gemini-draft",
+      "name": "Draft AI Award Entry",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [760, 300],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "3",
+          "name": "Google Gemini account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "authentication": "notionApi",
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": "={{$node[\"Check for New Drafts Needed\"].json[\"id\"]}}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "AI Submission Draft|rich_text",
+              "textContent": "={{$json[\"text\"]}}"
+            },
+            {
+              "key": "AI Drafted|checkbox",
+              "checkboxValue": true
+            }
+          ]
+        }
+      },
+      "id": "notion-update",
+      "name": "Update Notion with Draft",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [1020, 300],
+      "credentials": {
+        "notionApi": {
+          "id": "2",
+          "name": "Notion account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "channel": "#awards-tracker",
+        "text": "🚀 AI Draft Ready!\nA new award submission draft for \"{{$node[\"Check for New Drafts Needed\"].json[\"properties\"][\"Name\"][\"title\"][0][\"plain_text\"]}}\" is ready for your review in Notion.",
+        "otherOptions": {}
+      },
+      "id": "slack-notify",
+      "name": "Slack Notification",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2,
+      "position": [1280, 300],
+      "credentials": {
+        "slackApi": {
+          "id": "4",
+          "name": "Slack account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Check for New Drafts Needed": {
+      "main": [
+        [{ "node": "Get GitHub Issue Body", "type": "main", "index": 0 }]
+      ]
+    },
+    "Get GitHub Issue Body": {
+      "main": [
+        [{ "node": "Draft AI Award Entry", "type": "main", "index": 0 }]
+      ]
+    },
+    "Draft AI Award Entry": {
+      "main": [
+        [{ "node": "Update Notion with Draft", "type": "main", "index": 0 }]
+      ]
+    },
+    "Update Notion with Draft": {
+      "main": [
+        [{ "node": "Slack Notification", "type": "main", "index": 0 }]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

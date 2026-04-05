@@ -1,0 +1,230 @@
+{
+  "name": "🏆 Awards — Deadline Alert System v2",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "schedule-trigger",
+      "name": "Weekdays at 8 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": {
+          "__rl": true,
+          "value": "a492de05-03f3-4451-9865-4c705812e0b0",
+          "mode": "id"
+        },
+        "returnAll": true,
+        "options": {}
+      },
+      "id": "get-active-awards",
+      "name": "Get Active Awards",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst now = new Date();\nconst results = [];\n\nconst SKIP_STATUSES = ['🏆 Won', '❌ Not Won', '📤 Submitted'];\n\nfor (const item of items) {\n  const p = item.json.properties || {};\n\n  const awardName    = p['Award Name']?.title?.[0]?.plain_text || 'Untitled';\n  const status       = p['Status']?.select?.name || null;\n  const submission   = p['Submission']?.select?.name || null;\n  const phase        = p['Phase']?.select?.name || null;\n  const priority     = p['Priority Tier']?.select?.name || null;\n  const business     = p['Business']?.select?.name || null;\n  const deadline     = p['Entry Deadline']?.date?.start || null;\n  const eventDate    = p['Event Date']?.date?.start || null;\n  const budget       = p['Budget']?.number || null;\n  const budgetSAR    = p['Budget (SAR)']?.number || null;\n  const githubNum    = p['GitHub Issue #']?.rich_text?.[0]?.plain_text || null;\n  const githubUrl    = p['GitHub Issue URL']?.url || null;\n  const organizer    = p['Organizer']?.rich_text?.[0]?.plain_text || null;\n  const notes        = p['Notes']?.rich_text?.[0]?.plain_text || null;\n  const categories   = p['Categories']?.rich_text?.[0]?.plain_text || null;\n  const signOff      = p['Sign Off']?.select?.name || null;\n  const baConf       = p['BA Confirmation']?.select?.name || null;\n  const clientApp    = p['Client Approved']?.checkbox || false;\n  const entrySubm    = p['Entry Submitted']?.checkbox || false;\n  const orgContacted = p['Organizer Contacted']?.checkbox || false;\n  const wonBefore    = p['Won Before']?.select?.name || null;\n  const website      = p['Award Website']?.url || null;\n\n  if (status && SKIP_STATUSES.includes(status)) continue;\n  if (!deadline) continue;\n\n  const deadlineDate = new Date(deadline);\n  const daysLeft = Math.ceil((deadlineDate - now) / (1000 * 60 * 60 * 24));\n\n  let urgency, urgencyEmoji, gitHubLabel;\n\n  if (daysLeft <= 0)       { urgency = 'OVERDUE';              urgencyEmoji = '🚨'; gitHubLabel = 'overdue-deadline'; }\n  else if (daysLeft <= 3)  { urgency = 'CRITICAL (<=3 days)';  urgencyEmoji = '🔴'; gitHubLabel = 'urgent-deadline'; }\n  else if (daysLeft <= 7)  { urgency = 'URGENT (<=7 days)';    urgencyEmoji = '⏰'; gitHubLabel = 'urgent-deadline'; }\n  else if (daysLeft <= 14) { urgency = 'HIGH (<=14 days)';     urgencyEmoji = '🟠'; gitHubLabel = 'deadline-approaching'; }\n  else if (daysLeft <= 30) { urgency = 'APPROACHING (<=30d)';  urgencyEmoji = '⚠️'; gitHubLabel = 'deadline-approaching'; }\n  else if (daysLeft <= 60) { urgency = 'HEADS UP (<=60 days)'; urgencyEmoji = '📌'; gitHubLabel = null; }\n  else { continue; }\n\n  const readinessIssues = [\n    (!clientApp && daysLeft <= 14)    ? 'Client not approved' : null,\n    (!baConf && daysLeft <= 7)        ? 'BA confirmation pending' : null,\n    (!signOff && daysLeft <= 7)       ? 'Sign-off missing' : null,\n    (!orgContacted && daysLeft <= 30) ? 'Organizer not contacted' : null,\n    (!entrySubm && daysLeft <= 0)     ? 'Entry NOT submitted!' : null,\n  ].filter(Boolean);\n\n  results.push({\n    json: {\n      notionPageId: item.json.id,\n      notionUrl: item.json.url,\n      awardName, status, submission, phase, priority, business,\n      deadline, eventDate, daysLeft, urgency, urgencyEmoji, gitHubLabel,\n      budget, budgetSAR, organizer, notes, categories,\n      signOff, baConfirmation: baConf,\n      clientApproved: clientApp, entrySubmitted: entrySubm,\n      organizerContacted: orgContacted, wonBefore, website,\n      githubIssueNumber: githubNum, githubIssueUrl: githubUrl,\n      readinessIssues\n    }\n  });\n}\n\nresults.sort((a, b) => a.json.daysLeft - b.json.daysLeft);\nreturn results;"
+      },
+      "id": "calculate-deadlines",
+      "name": "Calculate Deadlines & Urgency",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.daysLeft }}",
+              "operation": "smallerEqual",
+              "value2": 7
+            }
+          ]
+        }
+      },
+      "id": "is-urgent",
+      "name": "Is Critical/Urgent",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json.githubIssueNumber }}",
+              "operation": "isNotEmpty"
+            }
+          ]
+        }
+      },
+      "id": "has-github-issue",
+      "name": "Has GitHub Issue",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [960, 180]
+    },
+    {
+      "parameters": {
+        "owner": "ProSpices-dev",
+        "repository": "Award_Traching_ver1.1",
+        "resource": "issue",
+        "operation": "createComment",
+        "issueNumber": "={{ $json.githubIssueNumber.replace('#','') }}",
+        "body": "={{ $json.urgencyEmoji + ' **DEADLINE ALERT — ' + $json.urgency + '**\\n\\n| Field | Value |\\n|---|---|\\n| **Award** | ' + $json.awardName + ' |\\n| **Deadline** | ' + $json.deadline + ' |\\n| **Days Left** | ' + ($json.daysLeft <= 0 ? 'OVERDUE by ' + Math.abs($json.daysLeft) + ' days' : $json.daysLeft + ' days') + ' |\\n| **Status** | ' + ($json.status || 'N/A') + ' |\\n| **Priority** | ' + ($json.priority || 'N/A') + ' |\\n| **Business** | ' + ($json.business || 'N/A') + ' |\\n' + ($json.readinessIssues.length ? '\\n**Action Required:**\\n- ' + $json.readinessIssues.join('\\n- ') : '') + '\\n\\n---\\n[Open in Notion](' + $json.notionUrl + ')\\n_Automated by n8n Awards Tracker_' }}"
+      },
+      "id": "github-comment-urgent",
+      "name": "Post GitHub Alert Comment",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [1200, 100]
+    },
+    {
+      "parameters": {
+        "owner": "ProSpices-dev",
+        "repository": "Award_Traching_ver1.1",
+        "resource": "issue",
+        "operation": "addLabels",
+        "issueNumber": "={{ $json.githubIssueNumber.replace('#','') }}",
+        "labels": ["={{ $json.gitHubLabel }}"]
+      },
+      "id": "github-label-urgent",
+      "name": "Apply GitHub Urgency Label",
+      "type": "n8n-nodes-base.github",
+      "typeVersion": 1,
+      "position": [1200, 260]
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": {
+          "__rl": true,
+          "value": "={{ $json.notionPageId }}",
+          "mode": "id"
+        },
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Last Synced|date",
+              "type": "date",
+              "date": "={{ new Date().toISOString().split('T')[0] }}"
+            }
+          ]
+        }
+      },
+      "id": "stamp-last-synced",
+      "name": "Stamp Last Synced in Notion",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [1200, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $input.all();\nconst now = new Date();\nconst dateStr = now.toLocaleDateString('en-GB', { weekday:'long', year:'numeric', month:'long', day:'numeric' });\n\nconst overdue     = items.filter(i => i.json.daysLeft <= 0);\nconst critical    = items.filter(i => i.json.daysLeft > 0  && i.json.daysLeft <= 3);\nconst urgent      = items.filter(i => i.json.daysLeft > 3  && i.json.daysLeft <= 7);\nconst high        = items.filter(i => i.json.daysLeft > 7  && i.json.daysLeft <= 14);\nconst approaching = items.filter(i => i.json.daysLeft > 14 && i.json.daysLeft <= 30);\nconst headsUp     = items.filter(i => i.json.daysLeft > 30);\n\nfunction row(item) {\n  const j = item.json;\n  const issues = j.readinessIssues.length ? ' | Issues: ' + j.readinessIssues.join(', ') : '';\n  const daysLabel = j.daysLeft <= 0\n    ? 'OVERDUE (' + Math.abs(j.daysLeft) + 'd ago)'\n    : j.daysLeft + ' days left';\n  return '- **' + j.awardName + '** — ' + daysLabel + ' | Status: ' + j.status + ' | Priority: ' + (j.priority || 'N/A') + issues;\n}\n\nlet report = '# Awards Deadline Digest\\n' + dateStr + '\\n\\n';\nreport += items.length + ' award(s) need attention.\\n\\n';\n\nif (overdue.length)     report += '## OVERDUE (' + overdue.length + ')\\n' + overdue.map(row).join('\\n') + '\\n\\n';\nif (critical.length)    report += '## CRITICAL <=3 days (' + critical.length + ')\\n' + critical.map(row).join('\\n') + '\\n\\n';\nif (urgent.length)      report += '## URGENT <=7 days (' + urgent.length + ')\\n' + urgent.map(row).join('\\n') + '\\n\\n';\nif (high.length)        report += '## HIGH <=14 days (' + high.length + ')\\n' + high.map(row).join('\\n') + '\\n\\n';\nif (approaching.length) report += '## APPROACHING <=30 days (' + approaching.length + ')\\n' + approaching.map(row).join('\\n') + '\\n\\n';\nif (headsUp.length)     report += '## HEADS UP <=60 days (' + headsUp.length + ')\\n' + headsUp.map(row).join('\\n') + '\\n\\n';\n\nif (!items.length) report += 'No upcoming deadlines within 60 days.\\n';\n\nreport += '---\\nGenerated: ' + now.toISOString();\n\nreturn [{ json: { report, totalAlerts: items.length, overdue: overdue.length, critical: critical.length, urgent: urgent.length } }];"
+      },
+      "id": "build-digest",
+      "name": "Build Digest Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [960, 480]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [
+            {
+              "value1": "={{ $json.totalAlerts }}",
+              "operation": "larger",
+              "value2": 0
+            }
+          ]
+        }
+      },
+      "id": "has-alerts",
+      "name": "Any Alerts",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [1200, 540]
+    },
+    {
+      "parameters": {
+        "resource": "message",
+        "operation": "post",
+        "channelId": "={{ $env.SLACK_CHANNEL || '#awards-tracker' }}",
+        "text": "={{ $json.report.substring(0, 3000) }}"
+      },
+      "id": "slack-notify",
+      "name": "Send Slack Digest",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [1440, 480]
+    }
+  ],
+
+  "connections": {
+    "Weekdays at 8 AM": {
+      "main": [[ { "node": "Get Active Awards", "type": "main", "index": 0 } ]]
+    },
+    "Get Active Awards": {
+      "main": [[ { "node": "Calculate Deadlines & Urgency", "type": "main", "index": 0 } ]]
+    },
+    "Calculate Deadlines & Urgency": {
+      "main": [[
+        { "node": "Is Critical/Urgent", "type": "main", "index": 0 },
+        { "node": "Build Digest Report", "type": "main", "index": 0 }
+      ]]
+    },
+    "Is Critical/Urgent": {
+      "main": [
+        [{ "node": "Has GitHub Issue", "type": "main", "index": 0 }],
+        []
+      ]
+    },
+    "Has GitHub Issue": {
+      "main": [
+        [
+          { "node": "Post GitHub Alert Comment", "type": "main", "index": 0 },
+          { "node": "Apply GitHub Urgency Label", "type": "main", "index": 0 }
+        ],
+        []
+      ]
+    },
+    "Post GitHub Alert Comment": {
+      "main": [[ { "node": "Stamp Last Synced in Notion", "type": "main", "index": 0 } ]]
+    },
+    "Build Digest Report": {
+      "main": [[ { "node": "Any Alerts", "type": "main", "index": 0 } ]]
+    },
+    "Any Alerts": {
+      "main": [
+        [{ "node": "Send Slack Digest", "type": "main", "index": 0 }],
+        []
+      ]
+    }
+  },
+
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": true
+  }
+}

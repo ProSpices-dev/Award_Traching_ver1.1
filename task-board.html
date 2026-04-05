@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Awards Tracker — Task Board</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0d0f17;
+      --surface:   #13161f;
+      --card:      #181c28;
+      --border:    #252a3a;
+      --text:      #e2e8f0;
+      --muted:     #64748b;
+      --red:       #f87171;
+      --red-bg:    rgba(248,113,113,.1);
+      --orange:    #fb923c;
+      --orange-bg: rgba(251,146,60,.1);
+      --yellow:    #fbbf24;
+      --yellow-bg: rgba(251,191,36,.1);
+      --green:     #4ade80;
+      --green-bg:  rgba(74,222,128,.1);
+      --blue:      #60a5fa;
+      --purple:    #a78bfa;
+      --accent:    #6366f1;
+      --accent2:   #8b5cf6;
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 0 0 60px;
+    }
+
+    /* ── Header ── */
+    header {
+      background: linear-gradient(135deg, #1e1b4b 0%, #0d0f17 60%);
+      border-bottom: 1px solid var(--border);
+      padding: 32px 40px 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      top: -80px; right: -100px;
+      width: 400px; height: 400px;
+      background: radial-gradient(circle, rgba(99,102,241,.25) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .header-inner { max-width: 1200px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+    .header-title { display: flex; align-items: center; gap: 14px; }
+    .header-title .icon { font-size: 2rem; }
+    .header-title h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.5px; }
+    .header-title h1 span { color: var(--purple); }
+    .header-subtitle { color: var(--muted); font-size: .85rem; margin-top: 2px; }
+    .last-updated { font-size: .75rem; color: var(--muted); background: var(--surface); padding: 6px 12px; border-radius: 20px; border: 1px solid var(--border); }
+
+    /* ── Progress bar ── */
+    .progress-section { max-width: 1200px; margin: 28px auto 0; padding: 0 40px; }
+    .progress-bar-track { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .progress-bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--purple)); border-radius: 99px; transition: width .6s ease; }
+    .progress-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .progress-label { font-size: .75rem; color: var(--muted); }
+    .progress-pct { font-size: .75rem; font-weight: 700; color: var(--purple); }
+
+    /* ── Stats ribbon ── */
+    .stats { max-width: 1200px; margin: 24px auto 0; padding: 0 40px; display: flex; gap: 12px; flex-wrap: wrap; }
+    .stat-pill {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px 16px; border-radius: 30px;
+      font-size: .78rem; font-weight: 600;
+      border: 1px solid;
+    }
+    .stat-pill.red    { background: var(--red-bg);    border-color: rgba(248,113,113,.3);   color: var(--red);    }
+    .stat-pill.orange { background: var(--orange-bg); border-color: rgba(251,146,60,.3);    color: var(--orange); }
+    .stat-pill.yellow { background: var(--yellow-bg); border-color: rgba(251,191,36,.3);    color: var(--yellow); }
+    .stat-pill.green  { background: var(--green-bg);  border-color: rgba(74,222,128,.3);    color: var(--green);  }
+    .stat-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+
+    /* ── Sections ── */
+    .board { max-width: 1200px; margin: 32px auto 0; padding: 0 40px; display: flex; flex-direction: column; gap: 28px; }
+
+    .section-header {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 12px; cursor: pointer; user-select: none;
+    }
+    .section-badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 12px; border-radius: 20px; font-size: .72rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase;
+    }
+    .badge-red    { background: var(--red-bg);    color: var(--red);    border: 1px solid rgba(248,113,113,.25); }
+    .badge-orange { background: var(--orange-bg); color: var(--orange); border: 1px solid rgba(251,146,60,.25);  }
+    .badge-yellow { background: var(--yellow-bg); color: var(--yellow); border: 1px solid rgba(251,191,36,.25);  }
+    .badge-green  { background: var(--green-bg);  color: var(--green);  border: 1px solid rgba(74,222,128,.25);  }
+    .badge-blue   { background: rgba(96,165,250,.1); color: var(--blue); border: 1px solid rgba(96,165,250,.25); }
+
+    .section-title { font-size: 1rem; font-weight: 700; }
+    .section-count { margin-left: auto; color: var(--muted); font-size: .8rem; }
+    .collapse-icon { color: var(--muted); font-size: .75rem; transition: transform .25s; }
+    .collapsed .collapse-icon { transform: rotate(-90deg); }
+
+    .task-list { display: flex; flex-direction: column; gap: 10px; overflow: hidden; transition: max-height .3s ease; }
+    .task-list.hidden { max-height: 0 !important; }
+
+    /* ── Task card ── */
+    .task-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      transition: border-color .2s, transform .15s, background .2s;
+      cursor: default;
+      position: relative;
+      overflow: hidden;
+    }
+    .task-card::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; bottom: 0;
+      width: 3px;
+      border-radius: 3px 0 0 3px;
+      transition: opacity .2s;
+    }
+    .task-card.red::before    { background: var(--red); }
+    .task-card.orange::before { background: var(--orange); }
+    .task-card.yellow::before { background: var(--yellow); }
+    .task-card.green::before  { background: var(--green); opacity: .6; }
+
+    .task-card:hover { border-color: rgba(99,102,241,.4); transform: translateY(-1px); background: #1d2235; }
+    .task-card.done { opacity: .5; }
+    .task-card.done .task-title { text-decoration: line-through; color: var(--muted); }
+
+    /* Checkbox */
+    .task-check {
+      width: 20px; height: 20px; border-radius: 6px;
+      border: 2px solid var(--border);
+      background: transparent;
+      flex-shrink: 0; margin-top: 2px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s, border-color .2s;
+    }
+    .task-check:hover { border-color: var(--accent); }
+    .task-check.checked { background: var(--accent); border-color: var(--accent); }
+    .task-check.checked::after { content: '✓'; color: white; font-size: .7rem; font-weight: 700; }
+
+    .task-body { flex: 1; min-width: 0; }
+    .task-title { font-size: .9rem; font-weight: 600; line-height: 1.4; margin-bottom: 6px; }
+    .task-desc  { font-size: .78rem; color: var(--muted); line-height: 1.6; }
+    .task-desc code {
+      background: rgba(255,255,255,.06); border-radius: 4px;
+      padding: 1px 5px; font-size: .75rem; color: #94a3b8; font-family: 'Courier New', monospace;
+    }
+    .task-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+    .task-tag {
+      font-size: .68rem; font-weight: 600; padding: 2px 8px;
+      border-radius: 20px; border: 1px solid var(--border);
+      color: var(--muted); background: rgba(255,255,255,.03);
+    }
+    .task-tag.owner-ahmed { color: var(--blue); border-color: rgba(96,165,250,.25); background: rgba(96,165,250,.07); }
+    .task-tag.owner-ai    { color: var(--purple); border-color: rgba(167,139,250,.25); background: rgba(167,139,250,.07); }
+    .task-tag.time        { color: var(--yellow); border-color: rgba(251,191,36,.25); background: rgba(251,191,36,.07); }
+
+    /* ── Notes section ── */
+    .notes-card {
+      background: linear-gradient(135deg, rgba(99,102,241,.08), rgba(139,92,246,.05));
+      border: 1px solid rgba(99,102,241,.25);
+      border-radius: 14px;
+      padding: 20px 22px;
+      font-size: .8rem;
+      line-height: 1.8;
+      color: #94a3b8;
+    }
+    .notes-card h3 { font-size: .85rem; color: var(--purple); margin-bottom: 10px; font-weight: 700; }
+    .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+    .note-item { background: rgba(0,0,0,.2); border-radius: 8px; padding: 10px 14px; }
+    .note-label { font-size: .68rem; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); margin-bottom: 4px; }
+    .note-value { font-size: .78rem; color: var(--text); font-family: 'Courier New', monospace; word-break: break-all; }
+
+    /* ── Footer ── */
+    footer {
+      max-width: 1200px; margin: 40px auto 0; padding: 0 40px;
+      border-top: 1px solid var(--border); padding-top: 20px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: .75rem; color: var(--muted);
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 640px) {
+      header, .progress-section, .stats, .board { padding-left: 20px; padding-right: 20px; }
+      .header-inner { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="header-title">
+      <span class="icon">🏆</span>
+      <div>
+        <h1>Awards Tracker — <span>Task Board</span></h1>
+        <div class="header-subtitle">Shared task list · AI Agent ↔ Ahmed</div>
+      </div>
+    </div>
+    <div class="last-updated" id="lastUpdated">Updated: 2026-04-04</div>
+  </div>
+</header>
+
+<div class="progress-section">
+  <div class="progress-bar-track">
+    <div class="progress-bar-fill" id="progressFill" style="width: 0%"></div>
+  </div>
+  <div class="progress-meta">
+    <span class="progress-label" id="progressLabel">0 of 0 tasks completed</span>
+    <span class="progress-pct" id="progressPct">0%</span>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="stat-pill red">    <span class="stat-dot"></span> <span id="countRed">0</span> Critical</div>
+  <div class="stat-pill orange"> <span class="stat-dot"></span> <span id="countOrange">0</span> High</div>
+  <div class="stat-pill yellow"> <span class="stat-dot"></span> <span id="countYellow">0</span> Medium</div>
+  <div class="stat-pill green">  <span class="stat-dot"></span> <span id="countGreen">0</span> Completed</div>
+</div>
+
+<div class="board" id="board"></div>
+
+<footer>
+  <span>Awards Tracker · ProSpices-dev</span>
+  <span>Click any checkbox to mark done · State saved in browser</span>
+</footer>
+
+<script>
+const TASKS = {
+  critical: {
+    label: '🔴 Critical / Blockers',
+    badge: 'badge-red',
+    color: 'red',
+    items: [
+      {
+        id: 'import-workflow',
+        title: 'Import n8n Deadline Alert Workflow v2',
+        desc: `Open n8n at <code>http://localhost:5678</code> → Workflows → Import from file → select <code>n8n-workflows/workflow-deadline-alerts-v2.json</code> → connect Notion + GitHub credentials → Activate`,
+        owner: 'ahmed',
+        time: '2 min'
+      },
+      {
+        id: 'restart-mcp',
+        title: 'Restart MCP Server (loads v2 schema)',
+        desc: `Run: <code>docker compose restart mcp-server</code><br>The MCP server was fully rewritten — the container must reload to apply field name fixes.`,
+        owner: 'ahmed',
+        time: '30 sec'
+      },
+      {
+        id: 'test-workflow',
+        title: 'Test the new n8n Workflow manually',
+        desc: `Open n8n → find "Awards — Deadline Alert System v2" → click <code>Execute Workflow</code>. Verify: Notion pull works, urgency calculated, GitHub comment posts.`,
+        owner: 'ahmed',
+        time: '5 min'
+      }
+    ]
+  },
+  high: {
+    label: '🟠 High Priority',
+    badge: 'badge-orange',
+    color: 'orange',
+    items: [
+      {
+        id: 'add-deadlines',
+        title: 'Add Entry Deadline dates to all active Notion awards',
+        desc: `Awards without an <code>Entry Deadline</code> date are invisible to the alert system. Review the Awards DB and fill in any blank deadline rows.`,
+        owner: 'ahmed',
+        time: '10–15 min'
+      },
+      {
+        id: 'link-github-issues',
+        title: 'Link GitHub Issue # on Notion awards',
+        desc: `The GitHub comment + label step is silently skipped for any award with no <code>GitHub Issue #</code> value. Format: <code>#123</code>`,
+        owner: 'ahmed',
+        time: '5–10 min'
+      },
+      {
+        id: 'slack-webhook',
+        title: 'Set up Slack Webhook for daily digest',
+        desc: `Create webhook at <code>api.slack.com/messaging/webhooks</code> → add to <code>.env</code>: <code>SLACK_WEBHOOK_URL=https://hooks.slack.com/...</code> → run <code>docker compose restart</code>`,
+        owner: 'ahmed',
+        time: '5 min'
+      },
+      {
+        id: 'verify-mcp-health',
+        title: 'Verify MCP Server v2 health endpoint',
+        desc: `Run: <code>curl http://localhost:3001/health</code><br>Expected response: <code>{ "status": "ok", "version": "2.0.0", "database": "a492de05-..." }</code>`,
+        owner: 'ahmed',
+        time: '1 min'
+      }
+    ]
+  },
+  medium: {
+    label: '🟡 Medium Priority',
+    badge: 'badge-yellow',
+    color: 'yellow',
+    items: [
+      {
+        id: 'audit-workflows',
+        title: 'Audit all existing n8n workflows for wrong DB ID',
+        desc: `Old (wrong) DB: <code>10f2a825-7ca2-41da-b1c1-4100e53f795c</code><br>Correct DB: <code>a492de05-03f3-4451-9865-4c705812e0b0</code><br>Files to check: workflow-1 through workflow-9.`,
+        owner: 'ai',
+        time: 'AI can do this'
+      },
+      {
+        id: 'sync-github',
+        title: 'Run MCP sync_github_issues to backfill Notion',
+        desc: `Now also populates <code>GitHub Issue URL</code> field (was missing in v1). Trigger via n8n test or API call to MCP.`,
+        owner: 'ahmed',
+        time: '2 min'
+      },
+      {
+        id: 'populate-priority',
+        title: 'Populate Priority Tier & Business fields in Notion',
+        desc: `Required for <code>get_pipeline_summary</code> MCP tool to return useful breakdown data. Fill these for any awards that are missing them.`,
+        owner: 'ahmed',
+        time: '10 min'
+      },
+      {
+        id: 'archive-workflow3',
+        title: 'Deactivate old workflow-3-deadline-reminder in n8n',
+        desc: `Replaced by <code>workflow-deadline-alerts-v2.json</code>. If both are active in n8n, you will get duplicate alerts. Deactivate or delete workflow-3.`,
+        owner: 'ahmed',
+        time: '1 min'
+      }
+    ]
+  },
+  enhancements: {
+    label: '💡 Enhancements (AI can build)',
+    badge: 'badge-blue',
+    color: null,
+    items: [
+      {
+        id: 'dashboard-widget',
+        title: 'React dashboard widget for deadline digest',
+        desc: `Pull from <code>get_upcoming_deadlines</code> MCP endpoint. Show 5 urgency bands as colour-coded cards.`,
+        owner: 'ai',
+        time: 'On request'
+      },
+      {
+        id: 'email-alert',
+        title: 'Email alert channel (alternative to Slack)',
+        desc: `Add an n8n Email node as a second output from the digest builder.`,
+        owner: 'ai',
+        time: 'On request'
+      },
+      {
+        id: 'weekly-report',
+        title: 'Weekly pipeline summary (Monday digest)',
+        desc: `Scheduled n8n workflow calling <code>get_pipeline_summary</code> — totals by status, priority, and budget every Monday.`,
+        owner: 'ai',
+        time: 'On request'
+      },
+      {
+        id: 'notion-todo',
+        title: 'Mirror this TODO list to a Notion page',
+        desc: `Create a live Notion page version of this task board when the Notion API token is re-connected.`,
+        owner: 'ai',
+        time: 'On request'
+      }
+    ]
+  },
+  done: {
+    label: '✅ Completed',
+    badge: 'badge-green',
+    color: 'green',
+    items: [
+      { id: 'db-id',        title: 'Identified correct Notion Awards Tracker DB ID',         desc: '<code>a492de05-03f3-4451-9865-4c705812e0b0</code>', owner: 'ai' },
+      { id: 'schema-map',   title: 'Mapped full database schema (30+ fields)',               desc: 'All field names, types, and select options documented.', owner: 'ai' },
+      { id: 'mcp-v2',       title: 'Rewrote MCP server to v2 (schema-aligned)',              desc: 'Fixed all field names. Added 5 new MCP methods.', owner: 'ai' },
+      { id: 'workflow-v2',  title: 'Built Deadline Alert Workflow v2',                       desc: '5-band urgency, readiness checks, Slack digest, file export.', owner: 'ai' },
+      { id: 'gitignore',    title: '.gitignore configured for the project',                   desc: '', owner: 'ahmed' },
+      { id: 'todo-created', title: 'Created this shared task board',                         desc: '', owner: 'ai' }
+    ]
+  }
+};
+
+const CONTEXT = [
+  { label: 'Notion DB ID',    value: 'a492de05-03f3-4451-9865-4c705812e0b0' },
+  { label: 'GitHub Repo',     value: 'ProSpices-dev/Award_Traching_ver1.1' },
+  { label: 'MCP Port',        value: '3001' },
+  { label: 'n8n Port',        value: '5678' },
+  { label: 'Status Type',     value: 'select (not status type)' },
+  { label: 'Title Field',     value: 'Award Name (not Name)' },
+];
+
+// ── State ─────────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'awardsTracker_tasks_v1';
+let checked = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+
+// Pre-check completed items
+Object.values(TASKS.done.items).forEach(t => { checked[t.id] = true; });
+
+function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(checked)); }
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function render() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+
+  Object.entries(TASKS).forEach(([sectionKey, section]) => {
+    const el = document.createElement('div');
+    el.innerHTML = buildSection(sectionKey, section);
+    board.appendChild(el);
+  });
+
+  // Notes
+  const notes = document.createElement('div');
+  notes.innerHTML = buildNotes();
+  board.appendChild(notes);
+
+  updateStats();
+  attachHandlers();
+}
+
+function buildSection(key, section) {
+  const isDone = key === 'done';
+  const items = section.items.map(t => buildCard(t, isDone)).join('');
+  const total = section.items.length;
+
+  return `
+    <div class="section" data-section="${key}">
+      <div class="section-header" onclick="toggleSection('${key}')">
+        <span class="section-badge ${section.badge}">${section.label}</span>
+        <span class="section-count">${total} task${total !== 1 ? 's' : ''}</span>
+        <span class="collapse-icon">▾</span>
+      </div>
+      <div class="task-list" id="section-${key}" style="max-height: 2000px">
+        ${items}
+      </div>
+    </div>
+  `;
+}
+
+function buildCard(task, forceChecked = false) {
+  const isDone = forceChecked || checked[task.id];
+  const colorClass = isDone ? 'green' : (TASKS[getSection(task.id)]?.color || '');
+  return `
+    <div class="task-card ${colorClass} ${isDone ? 'done' : ''}" id="card-${task.id}">
+      <div class="task-check ${isDone ? 'checked' : ''}" id="check-${task.id}" onclick="toggle('${task.id}')"></div>
+      <div class="task-body">
+        <div class="task-title">${task.title}</div>
+        ${task.desc ? `<div class="task-desc">${task.desc}</div>` : ''}
+        <div class="task-meta">
+          ${task.owner === 'ahmed' ? '<span class="task-tag owner-ahmed">👤 Ahmed</span>' : ''}
+          ${task.owner === 'ai'    ? '<span class="task-tag owner-ai">🤖 AI Agent</span>' : ''}
+          ${task.time             ? `<span class="task-tag time">⏱ ${task.time}</span>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function buildNotes() {
+  const rows = CONTEXT.map(n => `
+    <div class="note-item">
+      <div class="note-label">${n.label}</div>
+      <div class="note-value">${n.value}</div>
+    </div>
+  `).join('');
+  return `<div class="notes-card"><h3>🤖 AI Agent Context (always-on reference)</h3><div class="notes-grid">${rows}</div></div>`;
+}
+
+function getSection(id) {
+  return Object.entries(TASKS).find(([, s]) => s.items.some(t => t.id === id))?.[0];
+}
+
+function attachHandlers() {}
+
+function toggle(id) {
+  if (Object.values(TASKS.done.items).some(t => t.id === id)) return; // lock done items
+  checked[id] = !checked[id];
+  saveState();
+  updateCard(id);
+  updateStats();
+}
+
+function updateCard(id) {
+  const card  = document.getElementById(`card-${id}`);
+  const check = document.getElementById(`check-${id}`);
+  const isDone = checked[id];
+  check.classList.toggle('checked', isDone);
+  card.classList.toggle('done', isDone);
+}
+
+function toggleSection(key) {
+  const list = document.getElementById(`section-${key}`);
+  const header = list.previousElementSibling;
+  const isHidden = list.classList.contains('hidden');
+  list.classList.toggle('hidden', !isHidden);
+  list.style.maxHeight = isHidden ? '2000px' : '0';
+  header.classList.toggle('collapsed', !isHidden);
+}
+
+function updateStats() {
+  // Gather all non-done tasks
+  const allTasks = Object.entries(TASKS)
+    .filter(([k]) => k !== 'done')
+    .flatMap(([, s]) => s.items);
+  const doneExtra = allTasks.filter(t => checked[t.id]).length;
+  const doneAll   = Object.values(TASKS.done.items).length + doneExtra;
+  const total     = allTasks.length + Object.values(TASKS.done.items).length;
+
+  const pct = total ? Math.round((doneAll / total) * 100) : 0;
+  document.getElementById('progressFill').style.width = pct + '%';
+  document.getElementById('progressLabel').textContent = `${doneAll} of ${total} tasks completed`;
+  document.getElementById('progressPct').textContent = pct + '%';
+
+  // Counts
+  const pending = (section) => TASKS[section].items.filter(t => !checked[t.id]).length;
+  document.getElementById('countRed').textContent    = pending('critical');
+  document.getElementById('countOrange').textContent = pending('high');
+  document.getElementById('countYellow').textContent = pending('medium');
+  document.getElementById('countGreen').textContent  = doneAll;
+
+  // Update timestamp
+  document.getElementById('lastUpdated').textContent = 'Updated: ' + new Date().toLocaleDateString('en-GB', { year:'numeric', month:'short', day:'numeric' });
+}
+
+render();
+</script>
+</body>
+</html>

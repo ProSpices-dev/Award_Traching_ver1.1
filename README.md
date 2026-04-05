@@ -62,28 +62,50 @@
 └── README.md                         # This file
 ```
 
-## Quick Start
+---
 
-### 1. Install n8n
+## 🚀 Getting Started
+
+### Quick Links
+
+| Guide | Purpose |
+|-------|---------|
+| [QUICKSTART.md](./QUICKSTART.md) | 5-minute Docker setup |
+| [DOCKER-SETUP.md](./DOCKER-SETUP.md) | Complete Docker documentation |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) | System design & data flows |
+| [**WORKFLOW-EXPLAINED.md**](./WORKFLOW-EXPLAINED.md) | **📖 Step-by-step visual guide (10 levels)** |
+| [**ARCHITECTURE-DIAGRAM.md**](./ARCHITECTURE-DIAGRAM.md) | **📊 Complete ASCII architecture diagrams** |
+| [ARCHITECTURE-QUICK-REF.md](./ARCHITECTURE-QUICK-REF.md) | **🎯 Quick reference card (printed)** |
+| [SOLUTION-SUMMARY.md](./SOLUTION-SUMMARY.md) | What was fixed & created |
+| [VERIFY-SETUP.sh](./VERIFY-SETUP.sh) | Automated setup validation |
+
+### What's New (v1.1)
+
+✨ **MCP Server** — Full Notion + GitHub API integration
+🐳 **Docker Compose** — One-command deployment
+📝 **Comprehensive Docs** — Setup guides & architecture
+🔒 **Environment Management** — Secure credentials via `.env`
+✅ **Health Checks** — Auto-restart & monitoring
+
+---
+
+### 🐳 With Docker (Recommended)
+
+```bash
+cp .env.example .env
+# Edit .env with your credentials
+docker compose up -d
+```
+
+**→ See [QUICKSTART.md](./QUICKSTART.md) for detailed 5-minute setup**
+
+### Manual Setup (Legacy)
+
 ```bash
 npm install n8n -g
 n8n start
 # Open http://localhost:5678
 ```
-
-### 2. Setup GitHub Labels
-```bash
-gh auth login
-./scripts/setup-github-labels.sh
-```
-
-### 3. Configure Credentials in n8n
-- **GitHub**: Personal Access Token with `repo` + `admin:repo_hook` scope
-- **Notion**: Internal Integration Secret (share DB with integration)
-- See [SETUP-GUIDE.md](n8n-workflows/SETUP-GUIDE.md) for step-by-step
-
-### 4. Import Workflows
-Import all 5 JSON files from `n8n-workflows/` into n8n and activate them.
 
 ## Award Lifecycle (mapped from W7 Guidelines)
 
@@ -100,9 +122,11 @@ Import all 5 JSON files from `n8n-workflows/` into n8n and activate them.
 
 ## Connections
 
-| Service | ID / URL |
+| Service | Configuration |
 |---|---|
-| GitHub Repo | `ProSpices-dev/Award_Traching_ver1.1` |
-| Notion DB | `10f2a825-7ca2-41da-b1c1-4100e53f795c` |
-| Notion Parent | `🏆 PR Award Tracking System 2026` |
-| n8n | `http://localhost:5678` |
+| GitHub Repo | Set in `.env`: `GITHUB_REPO=ProSpices-dev/Award_Traching_ver1.1` |
+| Notion DB | Set in `.env`: `NOTION_DATABASE_ID=10f2a825-7ca2-41da-b1c1-4100e53f795c` |
+| n8n | `http://localhost:5678` (Docker) or `http://n8n:5678` (container) |
+| MCP Server | `http://localhost:3001` (Docker) or `http://mcp-server:3001` (container) |
+
+**→ Full configuration: [.env.example](./.env.example)**

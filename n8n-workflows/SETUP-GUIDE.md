@@ -2,7 +2,7 @@
 
 ## Prerequisites
 
-- n8n running locally at `http://localhost:5678`
+- n8n running locally at `
 - GitHub repo: `ProSpices-dev/Award_Traching_ver1.1`
 - Notion database: `📋 Awards Tracker` (ID: `10f2a825-7ca2-41da-b1c1-4100e53f795c`)
 

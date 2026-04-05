@@ -1,0 +1,148 @@
+{
+  "name": "🏆 ULTIMATE PR INTELLIGENCE MASTER V2 🚀",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            { "mode": "everyMinute" }
+          ]
+        },
+        "event": "onUpdate"
+      },
+      "id": "notion-trigger",
+      "name": "Notion Entry Trigger",
+      "type": "n8n-nodes-base.notionTrigger",
+      "typeVersion": 1,
+      "position": [0, 300]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            { "field": "cronExpression", "expression": "0 9 * * *" }
+          ]
+        }
+      },
+      "id": "daily-report-cron",
+      "name": "9AM Intelligence Digest",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.1,
+      "position": [0, 100]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "intelligence-agent",
+      "name": "PR Intelligence Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.6,
+      "position": [400, 300]
+    },
+    {
+      "parameters": {
+        "modelName": "claude-3-opus-20240229",
+        "options": {
+          "temperature": 0.2
+        }
+      },
+      "id": "claude-llm",
+      "name": "Claude 3 Opus",
+      "type": "@n8n/n8n-nodes-langchain.lmChatAnthropic",
+      "typeVersion": 1.2,
+      "position": [300, 500],
+      "credentials": {
+        "anthropicApi": { "id": "1", "name": "Anthropic Account" }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.perplexity.ai/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParametersUi": {
+          "parameterValues": [
+            { "name": "model", "value": "llama-3-sonar-large-32k-online" },
+            { "name": "messages", "value": "[{\"role\": \"system\", \"content\": \"Search for award budget, categories, past winners, competitor entries, and official videos.\"}, {\"role\": \"user\", \"content\": \"Research the following award: {{ $node[\\\"Notion Entry Trigger\\\"].json[\\\"properties\\\"][\\\"Name\\\"][\\\"title\\\"][0][\\\"plain_text\\\"] }}\"}]" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "perplexity-search",
+      "name": "Deep Web Researcher",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [400, 100],
+      "credentials": {
+        "httpHeaderAuth": { "id": "3", "name": "Perplexity API" }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": "={{ $node[\"Notion Entry Trigger\"].json[\"id\"] }}",
+        "propertiesUi": {
+          "propertyValues": [
+            { "key": "Budget|number", "value": "={{ $node[\"PR Intelligence Agent\"].json[\"budget\"] }}" },
+            { "key": "Category|select", "value": "={{ $node[\"PR Intelligence Agent\"].json[\"category\"] }}" },
+            { "key": "Award History|rich_text", "value": "={{ $node[\"PR Intelligence Agent\"].json[\"history\"] }}" },
+            { "key": "Competitor Activity|rich_text", "value": "={{ $node[\"PR Intelligence Agent\"].json[\"competitors\"] }}" },
+            { "key": "Fact Sheet|rich_text", "value": "={{ $node[\"PR Intelligence Agent\"].json[\"factSheet\"] }}" }
+          ]
+        },
+        "options": {}
+      },
+      "id": "notion-sync-back",
+      "name": "Update Notion Intelligence",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2.1,
+      "position": [700, 300],
+      "credentials": {
+        "notionApi": { "id": "2", "name": "Notion Account" }
+      }
+    },
+    {
+      "parameters": {
+        "fileContent": "=Award: {{ $node[\"Notion Entry Trigger\"].json[\"properties\"][\"Name\"][\"title\"][0][\"plain_text\"] }}\n\n## Competitor Analysis\n{{ $node[\"PR Intelligence Agent\"].json[\"competitors\"] }}\n\n## History\n{{ $node[\"PR Intelligence Agent\"].json[\"history\"] }}\n\n## Client Fact Sheet\n{{ $node[\"PR Intelligence Agent\"].json[\"factSheet\"] }}\n",
+        "fileName": "=/home/ahmed/Project /Award Tracking/notebooklm-export/{{ $node[\"Notion Entry Trigger\"].json[\"properties\"][\"Name\"][\"title\"][0][\"plain_text\"].replace(/\\s+/g, '_') }}.md",
+        "options": {}
+      },
+      "id": "notebooklm-export",
+      "name": "Export to NotebookLM",
+      "type": "n8n-nodes-base.writeBinaryFile",
+      "typeVersion": 1,
+      "position": [950, 300]
+    }
+  ],
+  "connections": {
+    "Notion Entry Trigger": {
+      "main": [
+        [
+          { "node": "PR Intelligence Agent", "type": "main", "index": 0 }
+        ]
+      ]
+    },
+    "Claude 3 Opus": {
+      "ai_languageModel": [
+        [
+          { "node": "PR Intelligence Agent", "type": "ai_languageModel", "index": 0 }
+        ]
+      ]
+    },
+    "PR Intelligence Agent": {
+      "main": [
+        [
+          { "node": "Update Notion Intelligence", "type": "main", "index": 0 },
+          { "node": "Export to NotebookLM", "type": "main", "index": 0 }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

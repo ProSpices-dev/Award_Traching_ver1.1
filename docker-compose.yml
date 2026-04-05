@@ -1,0 +1,101 @@
+
+services:
+  # n8n Automation Engine
+  n8n:
+    image: n8nio/n8n:latest
+    container_name: award-tracking-n8n
+    ports:
+      - "5678:5678"
+    env_file: .env
+    environment:
+      - N8N_HOST=${N8N_HOST:-localhost}
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=${N8N_PROTOCOL:-http}
+      - WEBHOOK_TUNNEL_URL=${WEBHOOK_TUNNEL_URL:-http://localhost:5678}
+      - GENERIC_TIMEZONE=${TIMEZONE:-UTC}
+      - TZ=${TIMEZONE:-UTC}
+      # Database (optional - use for persistence)
+      - DB_TYPE=${DB_TYPE:-sqlite}
+      - DB_SQLITE_PATH=${DB_SQLITE_PATH:-/home/node/.n8n/database.sqlite}
+      - N8N_USER_MANAGEMENT_DISABLED=true
+      - N8N_PERSONALIZATION_ENABLED=false
+      - N8N_SKIP_ONBOARDING=true
+      - N8N_SKIP_REDIRECT_TO_ONBOARDING=true
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=false
+      - N8N_BASIC_AUTH_ACTIVE=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n-workflows:/n8n-workflows:ro
+    networks:
+      - award-network
+    depends_on:
+      - mcp-server
+    healthcheck:
+      test: ["CMD-SHELL", "node -e 'require(\"http\").get(\"http://localhost:5678/healthz\", (r) => process.exit(r.statusCode === 200 ? 0 : 1))'"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    restart: unless-stopped
+
+  # MCP Server (Awards Database)
+  mcp-server:
+    build:
+      context: ./servers
+      dockerfile: Dockerfile
+    container_name: award-tracking-mcp
+    ports:
+      - "3001:3001"
+    env_file: .env
+    environment:
+      - PORT=3001
+      - NODE_ENV=production
+    networks:
+      - award-network
+    restart: unless-stopped
+
+  # Award Tracking Dashboard (Frontend)
+  dashboard:
+    build:
+      context: ./dashboard
+      dockerfile: Dockerfile
+    container_name: award-tracking-dashboard
+    ports:
+      - "3000:3000"
+    env_file: .env
+    networks:
+      - award-network
+    depends_on:
+      - mcp-server
+    restart: unless-stopped
+
+  # Optional: PostgreSQL for n8n (use instead of SQLite for production)
+  postgres:
+    image: postgres:15-alpine
+    container_name: award-tracking-db
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-n8n}
+      - POSTGRES_USER=${POSTGRES_USER:-n8n}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-n8n_password}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - award-network
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-n8n}']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    profiles:
+      - postgres
+
+volumes:
+  n8n_data:
+    driver: local
+  postgres_data:
+    driver: local
+
+networks:
+  award-network:
+    driver: bridge

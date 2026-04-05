@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.05);
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-blur: blur(12px);
+  --accent-primary: #3b82f6;
+  --accent-secondary: #8b5cf6;
+}
+
+body {
+  @apply bg-slate-950 text-slate-50 min-h-screen overflow-x-hidden;
+  background: radial-gradient(circle at top right, #1e1b4b, #020617);
+}
+
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+.glass-card:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.text-gradient {
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-violet-500;
+}
+
+.status-badge {
+  @apply px-3 py-1 rounded-full text-xs font-medium uppercase tracking-wider;
+}
+
+.status-research { @apply bg-cyan-500/20 text-cyan-400 border border-cyan-500/30; }
+.status-approved { @apply bg-green-500/20 text-green-400 border border-green-500/30; }
+.status-submitted { @apply bg-blue-500/20 text-blue-400 border border-blue-500/30; }
+.status-urgent { @apply bg-rose-500/20 text-rose-400 border border-rose-500/30 animate-pulse; }
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-slate-900;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-slate-700 rounded-full hover:bg-slate-600;
+}

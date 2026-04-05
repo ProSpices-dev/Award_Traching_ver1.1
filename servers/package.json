@@ -1,0 +1,17 @@
+{
+  "name": "awards-db-mcp-server",
+  "version": "1.0.0",
+  "description": "MCP server for Awards Database (Notion + GitHub)",
+  "main": "awards-db-server.js",
+  "scripts": {
+    "start": "node awards-db-server.js",
+    "dev": "nodemon awards-db-server.js"
+  },
+  "dependencies": {
+    "@notionhq/client": "^2.2.13",
+    "@octokit/rest": "^20.1.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}

@@ -1,0 +1,117 @@
+{
+  "name": "Advanced Hybrid AI Copywriter (Gemini + Claude + Perplexity)",
+  "nodes": [
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [{ "mode": "everyMinute" }]
+        },
+        "resource": "databasePage",
+        "operation": "getAll",
+        "databaseId": "10f2a825-7ca2-41da-b1c1-4100e53f795c",
+        "filterType": "manual",
+        "filters": {
+          "conditions": [
+            {
+              "key": "Status|select",
+              "condition": "equals",
+              "value": "✍️ Entry In Progress"
+            },
+            {
+              "key": "AI Polished|checkbox",
+              "condition": "equals",
+              "value": false
+            }
+          ]
+        }
+      },
+      "id": "notion-poll",
+      "name": "Check for Polishing Needed",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.perplexity.ai/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "host",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Authorization", "value": "Bearer {{$env.PERPLEXITY_API_KEY}}" }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            { "name": "model", "value": "sonar-reasoning-pro" },
+            { "name": "messages", "value": "=[{\"role\": \"user\", \"content\": \"Research recent Bupa Arabia awards/news in 2025-2026 for: {{$json[\"properties\"][\"Name\"][\"title\"][0][\"plain_text\"]}}. Give me 3 bullet points of performance data or news.\"}]" }
+          ]
+        }
+      },
+      "id": "perplexity-research",
+      "name": "Perplexity: Market Research",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4,
+      "position": [500, 300]
+    },
+    {
+      "parameters": {
+        "model": "gemini-1.5-pro",
+        "prompt": "Using this research: {{$node[\"Perplexity: Market Research\"].json[\"choices\"][0][\"message\"][\"content\"]}}\nAnd these internal notes: {{$node[\"Check for Polishing Needed\"].json[\"properties\"][\"Entry Notes\"][\"rich_text\"][0][\"plain_text\"]}}\n\nWrite a structured PR award submission draft.",
+        "maxTokens": 2000
+      },
+      "id": "gemini-draft",
+      "name": "Gemini: Core Structure",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [760, 300]
+    },
+    {
+      "parameters": {
+        "model": "claude-3-5-sonnet-20240620",
+        "prompt": "Take this draft and Polish it to be 'Best in Class'. Use Claude's superior creative writing to make it more persuasive and elegant for a PR award jury:\n\n{{$json[\"text\"]}}",
+        "maxTokens": 4000
+      },
+      "id": "claude-polish",
+      "name": "Claude: Final Polish",
+      "type": "n8n-nodes-base.anthropic",
+      "typeVersion": 1,
+      "position": [1020, 300]
+    },
+    {
+      "parameters": {
+        "authentication": "notionApi",
+        "resource": "databasePage",
+        "operation": "update",
+        "pageId": "={{$node[\"Check for Polishing Needed\"].json[\"id\"]}}",
+        "propertiesUi": {
+          "propertyValues": [
+            {
+              "key": "Advanced Draft|rich_text",
+              "textContent": "={{$json[\"text\"]}}"
+            },
+            {
+              "key": "AI Polished|checkbox",
+              "checkboxValue": true
+            }
+          ]
+        }
+      },
+      "id": "notion-finish",
+      "name": "Update Notion with Polished Submission",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 2,
+      "position": [1280, 300]
+    }
+  ],
+  "connections": {
+    "Check for Polishing Needed": { "main": [[{ "node": "Perplexity: Market Research", "type": "main", "index": 0 }]] },
+    "Perplexity: Market Research": { "main": [[{ "node": "Gemini: Core Structure", "type": "main", "index": 0 }]] },
+    "Gemini: Core Structure": { "main": [[{ "node": "Claude: Final Polish", "type": "main", "index": 0 }]] },
+    "Claude: Final Polish": { "main": [[{ "node": "Update Notion with Polished Submission", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
